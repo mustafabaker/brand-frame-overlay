@@ -14,18 +14,21 @@ Social images get reused and cropped. A visible, editable frame makes attributio
 - Self-contained SVGs: the logo is embedded as a data URI, so each file travels alone.
 - 1080×1350 (Instagram 4:5) by default; width and height are arguments.
 - Transparent RGBA export verified by alpha sampling, not by assumption.
-- 10-second slideshow with crossfade: five photos × two seconds, H.264/yuv420p.
+- Smart batch crop: faces detected and placed on the thirds lines (never a blind center crop), saliency fallback, safety margins, CSV report.
+- Cinematic 10-second slideshow: slow Ken Burns (1.03–1.10, top-anchored so faces are not cropped), fake three-point lighting and shallow depth of field as transparent gradients, crossfade, optional last-frame exports for identity chaining.
 - Every visual value is an argument: brand name, subtitle, domain, handle, year, and four colors.
 - Built-in checks for the two failures that broke early prototypes: CSS specificity and RTL text reversal.
 
 ## Repository layout
 
 ```text
-SKILL.md                       skill instructions and quick reference
-scripts/make_frame.py          generate three editable SVG frames
-scripts/render_frame.mjs       render an SVG to a transparent PNG
-scripts/build_slideshow.py     compose photos + frame into an MP4
-README.md                      this document
+SKILL.md                         skill instructions and quick reference
+references/cinematography.md     cinematic rules, shot/movement tables, AI-model appendix
+scripts/make_frame.py            generate three editable SVG frames
+scripts/render_frame.mjs         render an SVG to a transparent PNG
+scripts/smart_crop.py            batch crop photos with thirds placement
+scripts/build_slideshow.py       cinematic slideshow (Ken Burns + lighting + depth)
+README.md                        this document
 ```
 
 ## Install
@@ -50,13 +53,21 @@ python3 scripts/make_frame.py --logo LOGO.png --out frames \
 # 2. transparent PNG of the preferred frame
 node scripts/render_frame.mjs frames/frame-01.svg out/frame.png 1080 1350
 
-# 3. ten-second slideshow
-python3 scripts/build_slideshow.py --photos PHOTO_DIR \
+# 3. smart-crop the raw photos (faces on thirds lines)
+python3 scripts/smart_crop.py --photos PHOTO_DIR --out cropped --report crop.csv
+
+# 4. cinematic ten-second slideshow
+python3 scripts/build_slideshow.py --photos cropped \
   --names a.jpg,b.jpg,c.jpg,d.jpg,e.jpg \
-  --frame out/frame.png --out out/slideshow.mp4
+  --frame out/frame.png --out out/slideshow.mp4 \
+  --lighting --depth-blur --export-last-frames
 ```
 
-Override brand colors with `--ink`, `--gold`, `--gold-deep`, and `--cream`. Change duration, frame rate, and crossfade with `--seconds`, `--fps`, and `--fade`.
+Override brand colors with `--ink`, `--gold`, `--gold-deep`, and `--cream`. Change duration, frame rate, and crossfade with `--seconds`, `--fps`, and `--fade`; disable Ken Burns with `--no-kenburns`.
+
+## Cinematic rules
+
+The slideshow follows the rules in `references/cinematography.md`, sourced from standard cinematography practice: slow top-anchored Ken Burns so faces are never cropped, subjects on thirds intersections, fake three-point lighting and depth of field as transparent gradients, and last-frame chaining for identity continuity. AI generation models are documented there as windows, not dependencies: the pipeline stays code-first, offline and free, and generated content carries no copyright.
 
 ## Output contract
 
