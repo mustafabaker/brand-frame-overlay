@@ -8,7 +8,9 @@ Defaults match RawNAQ; override every brand value for another client.
 import argparse
 import base64
 import html
+import json
 import mimetypes
+import sys
 from pathlib import Path
 
 TEMPLATE = ('<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
@@ -52,6 +54,15 @@ def main():
     p.add_argument("--cream", default="#E8D4AC")
     p.add_argument("--width", type=int, default=1080)
     p.add_argument("--height", type=int, default=1350)
+    p.add_argument("--profile", default="",
+                   help="JSON brand profile; CLI flags override profile values")
+    if "--profile" in sys.argv:
+        i = sys.argv.index("--profile")
+        if i + 1 < len(sys.argv):
+            data = json.loads(Path(sys.argv[i + 1]).read_text(encoding="utf-8"))
+            known = {"name", "sub", "site", "handle", "year", "ink", "gold",
+                     "gold_deep", "cream", "width", "height"}
+            p.set_defaults(**{k: v for k, v in data.items() if k in known})
     a = p.parse_args()
     w, h = a.width, a.height
     logo = data_uri(a.logo)
