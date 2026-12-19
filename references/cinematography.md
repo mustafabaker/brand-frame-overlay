@@ -45,3 +45,12 @@ The skill stays code-first: no local models, no paid subscriptions. These are wi
 Hard rules:
 - AI-generated output has **no copyright** (US district court 2023; Supreme Court declined 2026). Generated frames protect nothing; real photos + our SVG frames do.
 - Small lettering, exact layouts and brand identity from generators need manual finishing — the frame's text and logo are always drawn SVG, never generated.
+
+## Transfer to practice (from 360-JEPA, without the model)
+
+The panoramic encoder itself does not transfer — it needs a GPU and only reads images. Four of its lessons do, at zero GPU cost:
+
+1. **Free paired supervision.** 360-JEPA gets labels from two views of one scene. Do the same with your own pairs: original vs cropped, Arabic vs English draft, draft vs sent. Compare the pair (`pair_check.py`) instead of eyeballing one file.
+2. **Re-check visible rays.** Its own ablation found predicting already-visible content across views drives most of the gain. After every transform (crop, export, translate), re-verify what was already visible: numbers, emails, logo, frame border.
+3. **Freeze the base, swap the head.** Its encoder stays frozen; only a small head adapts per task. Keep the frame system frozen and swap only the brand profile (`profiles/*.json` via `--profile`) per client.
+4. **Weight by subject, not pixels.** It weights loss by solid angle, not grid cells. Weight crop centers by face area (`--subject-weight` exponent), not by frame pixels.
