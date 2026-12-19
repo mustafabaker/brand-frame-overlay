@@ -31,6 +31,8 @@ def main():
     p.add_argument("--report", default="crop-report.csv")
     p.add_argument("--width", type=int, default=1080)
     p.add_argument("--height", type=int, default=1350)
+    p.add_argument("--subject-weight", type=float, default=1.0,
+                   help="face weighting exponent: 0=equal faces, 1=by area (default), 2=dominant face")
     a = p.parse_args()
 
     src = Path(a.photos)
@@ -52,6 +54,7 @@ def main():
         left_lo, left_hi = 0, nw - W
         left = nw // 2 - W // 2
         method, snap = "center", "none"
+        subject_share = 0.0
 
         small = cv2.cvtColor(np.array(im.resize((nw // 3, nh // 3))), cv2.COLOR_RGB2GRAY)
         faces = cascade.detectMultiScale(small, scaleFactor=1.1, minNeighbors=5,
@@ -65,8 +68,11 @@ def main():
                 hi = min(x - margin for x, y, w, h in subset)
                 if lo > hi:
                     return None, None
-                ctr = int(sum((x + w / 2) * (w * h) for x, y, w, h in subset)
-                          / max(1, sum(w * h for x, y, w, h in subset)))
+                # subject weighting: weight each face by area**exp, so the
+                # dominant subject pulls the center (exp 0 = equal faces)
+                pairs = [((x + w / 2), (w * h)) for x, y, w, h in subset]
+                ws = [area ** a.subject_weight for _, area in pairs]
+                ctr = int(sum(c * wt for (c, _), wt in zip(pairs, ws)) / max(1e-9, sum(ws)))
                 return min(max(ctr - W // 2, lo), hi), ctr
 
             if len(fs) >= 2 and abs((fs[0][0] + fs[0][2] / 2) - (fs[1][0] + fs[1][2] / 2)) > 0.55 * W:
@@ -82,6 +88,8 @@ def main():
             if left is None:
                 left, ctr = nw // 2 - W // 2, None
             method = f"faces:{len(fs)}/kept:{kept}"
+            total_area = sum(w * h for _, _, w, h in fs)
+            subject_share = sum(w * h for _, _, w, h in fs[:kept]) / max(1, total_area)
             # rule of thirds: subject center sits on the 1/3 or 2/3 line
             if ctr is not None:
                 targets = [left + W // 3, left + 2 * W // 3]
@@ -107,12 +115,14 @@ def main():
         im = ImageOps.autocontrast(im, cutoff=1)
         im = im.filter(ImageFilter.UnsharpMask(radius=1.5, percent=60, threshold=3))
         im.save(out / f.name, "JPEG", quality=88, optimize=True)
-        rows.append([f.name, method, left, nw - W, left / max(1, nw - W), snap])
+        rows.append([f.name, method, left, nw - W, left / max(1, nw - W), snap,
+                     a.subject_weight, round(subject_share, 3)])
 
     report = Path(a.report)
     with open(report, "w", newline="") as fh:
         wcsv = csv.writer(fh)
-        wcsv.writerow(["photo", "method", "crop_left_px", "max_left_px", "offset_ratio", "snap"])
+        wcsv.writerow(["photo", "method", "crop_left_px", "max_left_px", "offset_ratio", "snap",
+                       "weight_exp", "subject_share"])
         wcsv.writerows(rows)
 
     from collections import Counter
