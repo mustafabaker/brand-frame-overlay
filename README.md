@@ -14,7 +14,9 @@ Social images get reused and cropped. A visible, editable frame makes attributio
 - Self-contained SVGs: the logo is embedded as a data URI, so each file travels alone.
 - 1080×1350 (Instagram 4:5) by default; width and height are arguments.
 - Transparent RGBA export verified by alpha sampling, not by assumption.
-- Smart batch crop: faces detected and placed on the thirds lines (never a blind center crop), saliency fallback, safety margins, CSV report.
+- Smart batch crop: faces detected and placed on the thirds lines (never a blind center crop), subject-weighted by face area (`--subject-weight`), saliency fallback, safety margins, CSV report.
+- Paired-view QA: compare source vs edited (images and text) — output size, transform applied, frame on border with center untouched; numbers, emails and domains preserved across drafts and translations.
+- Brand profiles: one frozen base system, per-client head swapped by JSON profile (`--profile`) with no code edits.
 - Cinematic 10-second slideshow: slow Ken Burns (1.03–1.10, top-anchored so faces are not cropped), fake three-point lighting and shallow depth of field as transparent gradients, crossfade, optional last-frame exports for identity chaining.
 - Every visual value is an argument: brand name, subtitle, domain, handle, year, and four colors.
 - Built-in checks for the two failures that broke early prototypes: CSS specificity and RTL text reversal.
@@ -27,6 +29,8 @@ references/cinematography.md     cinematic rules, shot/movement tables, AI-model
 scripts/make_frame.py            generate three editable SVG frames
 scripts/render_frame.mjs         render an SVG to a transparent PNG
 scripts/smart_crop.py            batch crop photos with thirds placement
+scripts/pair_check.py            paired-view QA for images and text
+profiles/                        brand profiles (rawnaq.json, example.json)
 scripts/build_slideshow.py       cinematic slideshow (Ken Burns + lighting + depth)
 README.md                        this document
 ```
