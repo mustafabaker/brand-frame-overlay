@@ -79,7 +79,8 @@ def check_image(src, dst, expect, frame_path, frame_color="#E8D4AC"):
             d2 = ((box - _np.array(fc)) ** 2).sum(axis=2)
             dists.append(float(d2.min() ** 0.5))
         center_box = diff.crop((int(w * 0.3), int(h * 0.3), int(w * 0.7), int(h * 0.7)))
-        center_mean = sum(center_box.convert("L").getdata()) / max(1, len(center_box.convert("L").getdata()))
+        center_data = center_box.convert("L").tobytes()
+        center_mean = sum(center_data) / max(1, len(center_data))
         checks.append(checksum_report("frame_on_border", max(dists) < 40,
                                       f"cream distance={[round(v,1) for v in dists]} (want all <40)"))
         checks.append(checksum_report("center_untouched", center_mean < 8,
